@@ -1,0 +1,71 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Art Museum Mystery</title><link rel="stylesheet" href="ultimate.css"></head>
+<body><header class="top"><a href="../index.html">← Витрина города</a><img class="logo" src="../images/logo/logo.svg" alt="TypeGame"><span>Ultimate HTML Quest</span></header>
+<main class="wrap"><div class="game-shell"><section class="hero art-hero"><div class="hero-content"><h1>Art Museum Mystery</h1><p>A detective game with clickable evidence, sentence repair and a final culprit deduction.</p></div></section>
+<section class="panel" id="menu"><div class="dialog"><img src="../images/games/grammar-defender/captain-fox.jpg"><div><h2>Captain Fox</h2><p>Search the painting, collect clues, repair English descriptions and identify the thief.</p></div></div><div class="levels" id="levels"></div></section>
+<section class="panel hidden" id="game"><div class="hud"><span>Level: <b id="lvl"></b></span><span>Hall: <b id="hall"></b>/4</span><span>Evidence: <b id="count">0</b>/4</span></div><div class="rooms" id="roomMap"></div><div id="stage"></div><div class="task-card"><h2 id="title"></h2><p id="story"></p></div><div id="task"></div><div class="evidence" id="evidence"></div><div class="feedback" id="feedback"></div></section>
+<section class="panel result hidden" id="result"><h2 id="resTitle"></h2><div class="stars" id="stars"></div><p id="resText"></p><button class="btn purple" id="back">Back to levels</button></section>
+</div></main><audio id="correctSound" src="../sounds/correct.wav"></audio><audio id="wrongSound" src="../sounds/wrong.wav"></audio><audio id="victorySound" src="../sounds/victory.wav"></audio>
+<script>
+const L=['junior','explorer','expert'],N={junior:'Junior',explorer:'Explorer',expert:'Expert'};
+
+function normalizeText(value){
+  return String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[.!?,;:]+$/g,'')
+    .replace(/[’‘]/g,"'")
+    .replace(/[–—]/g,'-')
+    .replace(/\s+/g,' ');
+}
+
+const D={
+junior:[
+{t:'Find the glowing clue',s:'Click the suspicious area in the museum scene.',type:'clue',a:'clue',e:'Golden thread'},
+{t:'Repair the label',s:'The boy are reading a book.',type:'input',q:'Write the correct sentence.',a:'the boy is reading a book',e:'Grammar note'},
+{t:'Choose the true description',s:'Look at the evidence.',type:'choice',q:'Which sentence is correct?',opts:['The painting shows a young reader.','The painting show a young reader.','The painting showing reader young.'],a:'The painting shows a young reader.',e:'Witness card'},
+{t:'Identify the thief',s:'Use all collected clues.',type:'choice',q:'Who changed the label?',opts:['The assistant with the golden thread.','The gardener with no museum key.','The musician outside the city.'],a:'The assistant with the golden thread.',e:'Culprit'}],
+explorer:[
+{t:'Hidden fingerprint',s:'Search the museum scene.',type:'clue',a:'clue',e:'Fingerprint'},
+{t:'Correct the passive voice',s:'The painting were created in 1890.',type:'input',q:'Write the correct sentence.',a:'the painting was created in 1890',e:'Date record'},
+{t:'Analyse contrast',s:'Choose the grammatically correct art statement.',type:'choice',q:'Which description is correct?',opts:['The artist uses strong contrast.','The artist use strong contrast.','The artist is use contrast.'],a:'The artist uses strong contrast.',e:'Contrast sample'},
+{t:'Final deduction',s:'Match access, time and evidence.',type:'choice',q:'Who could replace the painting?',opts:['The restorer who had access to the frame.','A visitor who never entered.','A painter from 1700.'],a:'The restorer who had access to the frame.',e:'Restorer exposed'}],
+expert:[
+{t:'Encrypted signature',s:'Find the hidden mark.',type:'clue',a:'clue',e:'Encrypted signature'},
+{t:'Repair reported speech',s:'The curator said the work has arrived previous day.',type:'input',q:'Write the correct sentence.',a:'the curator said that the work had arrived the previous day',e:'Delivery record'},
+{t:'Advanced visual analysis',s:'Choose the most precise sentence.',type:'choice',q:'Which sentence is correct?',opts:['Although the palette is dark, the composition feels energetic.','Although palette are dark, composition feel energetic.','Although the dark palette, composition feeling energetic.'],a:'Although the palette is dark, the composition feels energetic.',e:'Curator analysis'},
+{t:'Expose the mastermind',s:'Use every clue.',type:'choice',q:'Who organised the substitution?',opts:['The assistant curator with access to the delivery record.','A tourist in another country.','The artist who died centuries ago.'],a:'The assistant curator with access to the delivery record.',e:'Mastermind'}]};
+let level='junior',i=0,errors=0,clues=[];
+const menu=document.getElementById('menu'),game=document.getElementById('game'),result=document.getElementById('result');
+const key=l=>'ultimate_art_'+l;
+function open(l){return l==='junior'||localStorage.getItem(key(L[L.indexOf(l)-1]))==='1'}
+function done(l){return localStorage.getItem(key(l))==='1'}
+function levels(){let g=document.getElementById('levels');g.innerHTML='';L.forEach(l=>{let c=document.createElement('div');c.className='level '+(done(l)?'complete':open(l)?'':'locked');c.innerHTML=`<h3>${N[l]}</h3><p>4 connected museum halls</p><button class="btn purple" ${open(l)?'':'disabled'}>${done(l)?'Replay':'Investigate'}</button>`;c.querySelector('button').onclick=()=>start(l);g.appendChild(c)})}
+function start(l){level=l;i=0;errors=0;clues=[];menu.classList.add('hidden');result.classList.add('hidden');game.classList.remove('hidden');draw()}
+function map(){let m=document.getElementById('roomMap');m.innerHTML='';D[level].forEach((x,n)=>{let c=document.createElement('div');c.className='room '+(n<i?'complete':n===i?'':'locked');c.innerHTML=`<b>Hall ${n+1}</b><br>${n<i?'CLEARED':n===i?'ACTIVE':'LOCKED'}`;m.appendChild(c)})}
+function inventory(){let e=document.getElementById('evidence');e.innerHTML='';D[level].forEach((x,n)=>{let c=document.createElement('div');c.className='clue '+(n<i?'found':'');c.textContent=n<i?x.e:'Unknown evidence';e.appendChild(c)})}
+function draw(){let d=D[level][i];document.getElementById('lvl').textContent=N[level];document.getElementById('hall').textContent=i+1;document.getElementById('count').textContent=i;document.getElementById('title').textContent=d.t;document.getElementById('story').textContent=d.s;map();inventory();let stage=document.getElementById('stage'),task=document.getElementById('task');stage.innerHTML='';task.innerHTML='';if(d.type==='clue'){stage.innerHTML='<div class="painting-stage"><img src="../images/ultimate/art/art-hall.jpg" alt="Museum hall"><button class="hot-clue" style="left:68%;top:38%" aria-label="Hidden clue"></button></div>';stage.querySelector('.hot-clue').onclick=()=>solve('clue')}else if(d.type==='input'){task.innerHTML=`<h2>${d.q}</h2><input id="ans" class="input"><button class="btn purple" id="check">Submit correction</button>`;task.querySelector('#check').onclick=()=>solve(document.getElementById('ans').value)}else{task.innerHTML=`<h2>${d.q}</h2><div class="options">${d.opts.map(o=>`<button class="option">${o}</button>`).join('')}</div>`;task.querySelectorAll('.option').forEach(b=>b.onclick=()=>solve(b.textContent))}}
+function solve(value){
+  const d=D[level][i];
+  const f=document.getElementById('feedback');
+  const actual=normalizeText(value);
+  const expected=normalizeText(d.a);
+
+  if(actual===expected){
+    f.textContent='Evidence confirmed. The next hall opens.';
+    f.className='feedback correct';
+    document.getElementById('correctSound').play().catch(()=>{});
+    i++;
+    if(i===4)return finish();
+    setTimeout(draw,500);
+  }else{
+    errors++;
+    f.textContent='This evidence does not fit. Check grammar, spelling and word order.';
+    f.className='feedback wrong';
+    document.getElementById('wrongSound').play().catch(()=>{});
+    const input=document.getElementById('ans');
+    if(input) input.select();
+  }
+}
+function finish(){game.classList.add('hidden');result.classList.remove('hidden');localStorage.setItem(key(level),'1');let s=errors===0?3:errors<3?2:1;document.getElementById('resTitle').textContent='Museum mystery solved!';document.getElementById('stars').textContent='★'.repeat(s)+'☆'.repeat(3-s);document.getElementById('resText').textContent='You collected every clue and exposed the culprit.';document.getElementById('victorySound').play().catch(()=>{})}
+document.getElementById('back').onclick=()=>{result.classList.add('hidden');menu.classList.remove('hidden');levels()};levels();
+</script></body></html>

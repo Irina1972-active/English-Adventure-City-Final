@@ -1,0 +1,187 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eco Explorer</title><link rel="stylesheet" href="ultimate.css"></head>
+<body><header class="top"><a href="../index.html">← Витрина города</a><img class="logo" src="../images/logo/logo.svg" alt="TypeGame"><span>Ultimate HTML Quest</span></header>
+<main class="wrap"><div class="game-shell"><section class="hero eco-hero"><div class="hero-content"><h1>Eco Explorer</h1><p>A drag-and-drop environmental rescue with changing locations, English missions and visible restoration progress.</p></div></section>
+<section class="panel" id="menu"><div class="dialog"><img src="../images/games/sentence-detective/detective-team.jpg"><div><h2>Ranger Team</h2><p>Clean the river, repair ecological messages and restore the park. Every location unlocks in sequence.</p></div></div><div class="levels" id="levels"></div></section>
+<section class="panel hidden" id="game"><div class="hud"><span>Level: <b id="lvl"></b></span><span>Area: <b id="area"></b>/4</span><span>Nature: <b id="nature">25</b>%</span></div><div class="rooms" id="roomMap"></div><div class="visual-scene"><img src="../images/ultimate/eco/eco-river.jpg" alt="Eco river rescue"></div><div class="task-card"><h2 id="title"></h2><p id="story"></p></div><div id="task"></div><div class="feedback" id="feedback"></div></section>
+<section class="panel result hidden" id="result"><h2 id="resTitle"></h2><div class="stars" id="stars"></div><p id="resText"></p><button class="btn green" id="back">Back to levels</button></section>
+</div></main><audio id="correctSound" src="../sounds/correct.wav"></audio><audio id="wrongSound" src="../sounds/wrong.wav"></audio><audio id="victorySound" src="../sounds/victory.wav"></audio>
+<script>
+const L=['junior','explorer','expert'],N={junior:'Junior',explorer:'Explorer',expert:'Expert'};
+
+function normalizeText(value){
+  return String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[.!?,;:]+$/g,'')
+    .replace(/[’‘]/g,"'")
+    .replace(/[–—]/g,'-')
+    .replace(/\s+/g,' ');
+}
+
+const D={
+junior:[
+{t:'Clean the river',s:'Drag every item into the correct bin.',type:'drag',items:[['Bottle','plastic'],['Newspaper','paper'],['Jar','glass'],['Can','metal']]},
+{t:'Repair the message',s:'Build the correct sentence.',type:'sentence',words:['The','river','is','clean'],a:'The river is clean'},
+{t:'Choose the habitat',s:'Which animal normally lives in a forest?',type:'choice',opts:['fox','dolphin','camel'],a:'fox'},
+{t:'Save the plants',s:'What do plants need to grow?',type:'choice',opts:['water and sunlight','plastic and smoke','noise and dust'],a:'water and sunlight'}],
+explorer:[
+{t:'Sort the pollution',s:'Classify the waste.',type:'drag',items:[['Plastic bag','plastic'],['Magazine','paper'],['Glass bottle','glass'],['Metal lid','metal']]},
+{t:'Rebuild the warning',s:'Build the environmental sentence.',type:'sentence',words:['People','should','protect','wildlife'],a:'People should protect wildlife'},
+{t:'Find the cause',s:'What causes air pollution?',type:'choice',opts:['factory smoke','clean rain','green trees'],a:'factory smoke'},
+{t:'Final deduction',s:'Why did the animals leave?',type:'choice',opts:['Their habitat became polluted.','They forgot English.','The moon disappeared.'],a:'Their habitat became polluted.'}],
+expert:[
+{t:'Emergency recycling',s:'Sort complex waste correctly.',type:'drag',items:[['Plastic container','plastic'],['Cardboard','paper'],['Glass tube','glass'],['Aluminium part','metal']]},
+{t:'Climate statement',s:'Build the advanced sentence.',type:'sentence',words:['Climate','change','affects','many','habitats'],a:'Climate change affects many habitats'},
+{t:'Choose the science',s:'Which statement is correct?',type:'choice',opts:['Plants produce oxygen during photosynthesis.','Plants eat plastic to grow.','Plants do not need light.'],a:'Plants produce oxygen during photosynthesis.'},
+{t:'Council solution',s:'Choose the strongest plan.',type:'choice',opts:['Reduce pollution and restore habitats.','Ignore the problem.','Build roads through every forest.'],a:'Reduce pollution and restore habitats.'}]};
+let level='junior',i=0,errors=0,placed=0,selected=[];
+const menu=document.getElementById('menu'),game=document.getElementById('game'),result=document.getElementById('result');
+const key=l=>'ultimate_eco_'+l;
+function open(l){return l==='junior'||localStorage.getItem(key(L[L.indexOf(l)-1]))==='1'}
+function done(l){return localStorage.getItem(key(l))==='1'}
+function levels(){let g=document.getElementById('levels');g.innerHTML='';L.forEach(l=>{let c=document.createElement('div');c.className='level '+(done(l)?'complete':open(l)?'':'locked');c.innerHTML=`<h3>${N[l]}</h3><p>4 restoration zones</p><button class="btn green" ${open(l)?'':'disabled'}>${done(l)?'Replay':'Start rescue'}</button>`;c.querySelector('button').onclick=()=>start(l);g.appendChild(c)})}
+function start(l){level=l;i=0;errors=0;menu.classList.add('hidden');result.classList.add('hidden');game.classList.remove('hidden');draw()}
+function map(){let m=document.getElementById('roomMap');m.innerHTML='';D[level].forEach((x,n)=>{let c=document.createElement('div');c.className='room '+(n<i?'complete':n===i?'':'locked');c.innerHTML=`<b>Area ${n+1}</b><br>${n<i?'RESTORED':n===i?'ACTIVE':'LOCKED'}`;m.appendChild(c)})}
+function draw(){
+  const d=D[level][i];
+  document.getElementById('lvl').textContent=N[level];
+  document.getElementById('area').textContent=i+1;
+  document.getElementById('nature').textContent=25+i*25;
+  document.getElementById('title').textContent=d.t;
+  document.getElementById('story').textContent=d.s;
+  document.getElementById('feedback').textContent='';
+  map();
+
+  const t=document.getElementById('task');
+  t.innerHTML='';
+
+  if(d.type==='drag'){
+    placed=0;
+    t.innerHTML=
+      '<div class="trash-items" aria-label="Waste items"></div>'+
+      '<div class="trash-zone">'+
+      ['plastic','paper','glass','metal']
+        .map(x=>`<div class="bin" data-bin="${x}">${x.toUpperCase()}</div>`)
+        .join('')+
+      '</div>';
+
+    const box=t.querySelector('.trash-items');
+
+    d.items.forEach(([name,type],n)=>{
+      const item=document.createElement('div');
+      item.className='trash';
+      item.draggable=true;
+      item.tabIndex=0;
+      item.textContent=name;
+      item.dataset.type=type;
+      item.id='trash'+n;
+      item.addEventListener('dragstart',event=>{
+        event.dataTransfer.setData('text/plain',item.id);
+      });
+      box.appendChild(item);
+    });
+
+    t.querySelectorAll('.bin').forEach(bin=>{
+      bin.addEventListener('dragover',event=>{
+        event.preventDefault();
+        bin.classList.add('over');
+      });
+      bin.addEventListener('dragleave',()=>bin.classList.remove('over'));
+      bin.addEventListener('drop',event=>{
+        event.preventDefault();
+        bin.classList.remove('over');
+        const item=document.getElementById(
+          event.dataTransfer.getData('text/plain')
+        );
+
+        if(item && item.dataset.type===bin.dataset.bin){
+          bin.appendChild(item);
+          item.draggable=false;
+          placed++;
+          if(placed===d.items.length)success();
+        }else{
+          wrong('Wrong bin. Try another container.');
+        }
+      });
+    });
+    return;
+  }
+
+  if(d.type==='sentence'){
+    t.innerHTML=`
+      <p class="sentence-help">Click the words in the correct order.</p>
+      <div class="word-bank" id="wordBank" aria-label="Available words"></div>
+      <div class="sentence-line" id="sentenceLine" aria-label="Your sentence"></div>
+      <div class="sentence-actions">
+        <button class="btn green" id="check">Check message</button>
+        <button class="btn blue" id="resetSentence">Reset</button>
+      </div>`;
+
+    const bank=t.querySelector('#wordBank');
+    const line=t.querySelector('#sentenceLine');
+
+    [...d.words]
+      .sort(()=>Math.random()-.5)
+      .forEach((word,index)=>{
+        const button=document.createElement('button');
+        button.className='word-chip';
+        button.type='button';
+        button.textContent=word;
+        button.dataset.word=word;
+        button.dataset.index=index;
+
+        button.onclick=()=>{
+          if(button.parentElement===bank){
+            line.appendChild(button);
+          }else{
+            bank.appendChild(button);
+          }
+        };
+        bank.appendChild(button);
+      });
+
+    t.querySelector('#resetSentence').onclick=()=>{
+      [...line.children].forEach(button=>bank.appendChild(button));
+      document.getElementById('feedback').textContent='';
+    };
+
+    t.querySelector('#check').onclick=()=>{
+      const actual=[...line.querySelectorAll('.word-chip')]
+        .map(button=>button.dataset.word)
+        .join(' ');
+
+      if(normalizeText(actual)===normalizeText(d.a)){
+        success();
+      }else{
+        wrong('Check the word order. Build the complete sentence in the answer area.');
+      }
+    };
+    return;
+  }
+
+  t.innerHTML=
+    `<div class="options">${
+      d.opts.map(option=>`<button class="option">${option}</button>`).join('')
+    }</div>`;
+
+  t.querySelectorAll('.option').forEach(button=>{
+    button.onclick=()=>{
+      if(normalizeText(button.textContent)===normalizeText(d.a)){
+        success();
+      }else{
+        wrong('That answer does not solve the environmental mission.');
+      }
+    };
+  });
+}
+function wrong(message='The ecosystem is still in danger. Try again.'){
+  errors++;
+  const feedback=document.getElementById('feedback');
+  feedback.textContent=message;
+  feedback.className='feedback wrong';
+  document.getElementById('wrongSound').play().catch(()=>{});
+}
+function success(){document.getElementById('feedback').textContent='Area restored! Nature is coming back to life.';document.getElementById('feedback').className='feedback correct';document.getElementById('correctSound').play().catch(()=>{});i++;if(i===4)return finish();setTimeout(draw,450)}
+function finish(){game.classList.add('hidden');result.classList.remove('hidden');localStorage.setItem(key(level),'1');let s=errors===0?3:errors<3?2:1;document.getElementById('resTitle').textContent='Eco Park restored!';document.getElementById('stars').textContent='★'.repeat(s)+'☆'.repeat(3-s);document.getElementById('resText').textContent='The river is clean, the habitats are safe and the next level is open.';document.getElementById('victorySound').play().catch(()=>{})}
+document.getElementById('back').onclick=()=>{result.classList.add('hidden');menu.classList.remove('hidden');levels()};levels();
+</script></body></html>

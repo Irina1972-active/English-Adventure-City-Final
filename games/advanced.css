@@ -1,0 +1,68 @@
+
+:root{
+  --navy:#071d55;--navy2:#0c347e;--blue:#176fd5;--cyan:#4bdcff;
+  --gold:#ffd84d;--green:#22b86a;--red:#d9344f;--ink:#0b285f;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#74d7ff,#ecfbff);color:var(--ink);min-height:100vh}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 4vw;background:#071f5a;color:#fff;border-bottom:3px solid var(--cyan);position:sticky;top:0;z-index:50}
+.top a{color:#fff;text-decoration:none;font-weight:900}.logo{width:190px}
+.wrap{max-width:1180px;margin:26px auto;padding:0 18px 50px}
+.cover{position:relative;min-height:390px;border-radius:30px;overflow:hidden;background-size:cover;background-position:center;box-shadow:0 22px 48px rgba(7,39,94,.3);margin-bottom:24px}
+.cover::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,20,62,.94),rgba(3,20,62,.48),rgba(3,20,62,.08))}
+.cover-content{position:relative;z-index:2;max-width:700px;padding:52px 40px;color:#fff}
+.cover h1{margin:0 0 14px;font-size:clamp(42px,5vw,68px);line-height:1;text-shadow:0 5px 0 #061d55}
+.cover p{font-size:19px;line-height:1.55;font-weight:700}
+.maths-cover{background-image:url("../images/games/math/math-academy.jpg")}
+.art-cover{background-image:url("../images/games/art/art-museum.jpg")}
+.world-cover{background-image:url("../images/games/eco/eco-park.jpg")}
+.panel{background:#fff;border:3px solid #fff;border-radius:28px;padding:28px;margin-bottom:22px;box-shadow:0 18px 40px rgba(7,39,94,.2)}
+.hidden{display:none!important}.lead{font-size:18px;line-height:1.55;color:#456080}
+.level-grid,.room-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+.level-card,.room-card{position:relative;padding:18px;border-radius:20px;background:#eef7ff;border:3px solid #c9e6ff;min-height:160px}
+.level-card.locked,.room-card.locked{filter:grayscale(.85);opacity:.62}
+.level-card.complete,.room-card.complete{background:#e4f9e9;border-color:#80d095}
+.status{display:inline-block;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:900;background:#dcecff}
+.complete .status{background:#bdecc8;color:#12693c}.locked .status{background:#e5e5e5;color:#666}
+.btn{display:inline-block;border:0;border-radius:16px;padding:14px 18px;font-weight:900;font-size:16px;cursor:pointer;text-decoration:none;text-align:center;background:linear-gradient(#ffe569,#ffad0a);color:var(--navy);box-shadow:0 7px 0 #d67700}
+.btn.secondary{background:linear-gradient(#36a7ff,#1263c5);color:#fff;box-shadow:0 7px 0 #083b8e}
+.btn:disabled{cursor:not-allowed;filter:grayscale(.8);opacity:.55;box-shadow:none}
+.hud{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-bottom:16px}
+.hud span{padding:10px 14px;border-radius:999px;background:#eaf5ff;font-weight:900}
+.progress{height:18px;border-radius:999px;background:#dbe9f5;overflow:hidden;margin:12px 0}
+.progress-fill{height:100%;background:linear-gradient(90deg,#26c868,#ffe04d)}
+.dialog{display:grid;grid-template-columns:140px 1fr;gap:18px;align-items:center;background:#eef7ff;border-radius:22px;padding:18px;margin:15px 0}
+.dialog img{width:140px;height:140px;object-fit:cover;border-radius:50%;border:4px solid #fff;box-shadow:0 10px 24px rgba(7,39,94,.22)}
+.mission{padding:22px;border-radius:22px;background:linear-gradient(135deg,#174ca0,#071d55);color:#fff;margin-bottom:18px}
+.mission h2{margin:0 0 6px}.mission p{margin:0;line-height:1.5}
+.feedback{min-height:32px;margin:12px 0;font-weight:900;font-size:18px}.correct{color:#15934a}.wrong{color:#d52e43}
+.input{width:100%;padding:16px;font-size:21px;border:3px solid #a8d9ff;border-radius:16px}
+.options{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.option{padding:18px;border:3px solid #cbe5fb;border-radius:16px;background:#eef7ff;font-weight:900;cursor:pointer}
+.option:hover{transform:translateY(-2px);background:#ddf1ff}
+.inventory{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.item{padding:10px 13px;border-radius:14px;background:#edf4fb;color:#7b8a9d;font-weight:900}
+.item.found{background:#dff8df;color:#167434}
+.target-field{position:relative;min-height:430px;border-radius:24px;overflow:hidden;background:linear-gradient(rgba(3,20,62,.12),rgba(3,20,62,.55)),url("../images/games/grammar-defender/drones.jpg") center/cover;border:4px solid #fff}
+.target{position:absolute;width:220px;min-height:105px;padding:14px;border-radius:22px;border:3px solid #8ce1ff;background:rgba(5,26,76,.92);color:#fff;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 0 25px rgba(79,222,255,.65);animation:float 2.3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.evidence-board{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.evidence-card{padding:16px;border-radius:18px;background:#eef7ff;border:3px solid #cbe7ff}
+.word-bank,.sentence-line{display:flex;gap:9px;flex-wrap:wrap;min-height:72px;padding:14px;border-radius:17px;background:#edf7ff;margin:12px 0}
+.word{padding:11px 14px;border:0;border-radius:13px;background:#176fd5;color:#fff;font-weight:900;cursor:pointer}
+.result{text-align:center}.result h2{font-size:44px}
+.stars{font-size:40px;letter-spacing:8px;color:#ffb400}
+@media(max-width:760px){
+  .level-grid,.room-grid,.options,.evidence-board{grid-template-columns:1fr}
+  .dialog{grid-template-columns:1fr;text-align:center}.dialog img{justify-self:center}
+  .cover-content{padding:32px 22px}
+}
+
+.visual-puzzle{
+  margin:18px 0;
+  overflow:hidden;
+  border-radius:24px;
+  border:4px solid #d9f1ff;
+  box-shadow:0 16px 32px rgba(7,39,94,.22);
+}
+.visual-puzzle img{display:block;width:100%;height:auto}

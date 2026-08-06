@@ -1,0 +1,138 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Math Escape Lab</title><link rel="stylesheet" href="ultimate.css"></head>
+<body><header class="top"><a href="../index.html">← Витрина города</a><img class="logo" src="../images/logo/logo.svg" alt="TypeGame"><span>Ultimate HTML Quest</span></header>
+<main class="wrap"><div class="game-shell"><section class="hero math-hero"><div class="hero-content"><h1>Math Escape Lab</h1><p>A cinematic escape room: visual puzzles, logic locks and English answers. Every room must be solved in order.</p></div></section>
+<section class="panel" id="menu">
+  <div class="dialog"><img src="../images/games/word-sprint/professor-owl.jpg"><div><h2>Professor Owl</h2><p>Junior opens Explorer. Explorer opens Expert. Each level has five locked rooms and a final key.</p></div></div>
+  <div class="levels" id="levels"></div>
+</section>
+<section class="panel hidden" id="game">
+  <div class="hud"><span>Level: <b id="lvl"></b></span><span>Room: <b id="room"></b>/5</span><span>Keys: <b id="keys">0</b>/5</span><span>Lives: <b id="lives">3</b></span></div>
+  <div class="progress"><div id="bar"></div></div><div class="rooms" id="roomMap"></div>
+  <div class="visual-scene" id="visual"></div>
+  <div class="task-card"><h2 id="title"></h2><p id="story"></p></div>
+  <div id="task"></div><div class="feedback" id="feedback"></div>
+</section>
+<section class="panel result hidden" id="result"><h2 id="resTitle"></h2><div class="stars" id="stars"></div><p id="resText"></p><button class="btn" id="back">Back to levels</button></section>
+</div></main><audio id="correctSound" src="../sounds/correct.wav"></audio><audio id="wrongSound" src="../sounds/wrong.wav"></audio><audio id="victorySound" src="../sounds/victory.wav"></audio>
+<script>
+const L=['junior','explorer','expert'],N={junior:'Junior',explorer:'Explorer',expert:'Expert'};
+
+const NUMBER_WORDS={
+0:'zero',1:'one',2:'two',3:'three',4:'four',5:'five',6:'six',7:'seven',8:'eight',9:'nine',
+10:'ten',11:'eleven',12:'twelve',13:'thirteen',14:'fourteen',15:'fifteen',16:'sixteen',
+17:'seventeen',18:'eighteen',19:'nineteen',20:'twenty',24:'twenty-four',26:'twenty-six',
+29:'twenty-nine',30:'thirty',48:'forty-eight',53:'fifty-three',63:'sixty-three',96:'ninety-six'
+};
+function expectedAnswer(task){
+  if(task.kind==='apples') return NUMBER_WORDS[task.total-task.left];
+  return task.a;
+}
+function normalizeAnswer(value){
+  return String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[.!?,;:]+$/g,'')
+    .replace(/[’‘]/g,"'")
+    .replace(/[–—]/g,'-')
+    .replace(/\s+/g,' ');
+}
+function appleGroup(count,label){
+  return `<div class="apple-group" aria-label="${label}: ${count} apples">
+    <div class="apple-row">${'<span class="apple" aria-hidden="true">🍎</span>'.repeat(count)}</div>
+    <strong>${label}</strong>
+  </div>`;
+}
+function renderApplePuzzle(task){
+  const missing=task.total-task.left;
+  return `<div class="smart-apple-puzzle">
+    <div class="puzzle-title">Solve the visual code</div>
+    <div class="apple-equation">
+      ${appleGroup(task.left,'Known apples')}
+      <span class="math-sign">+</span>
+      <div class="mystery-box"><span>?</span><small>missing</small></div>
+      <span class="math-sign">=</span>
+      ${appleGroup(task.total,'Total apples')}
+    </div>
+    <div class="puzzle-caption">${task.left} + ? = ${task.total}</div>
+  </div>`;
+}
+
+const D={
+junior:[
+{t:'Apple Vault',s:'Three apples plus how many apples make eight?',q:'Type the missing number in English.',kind:'apples',left:3,total:8},
+{t:'Book Bridge',s:'Five books are on the table. Two disappear.',q:'How many books remain? Type the answer in English.',a:'three'},
+{t:'Crystal Groups',s:'There are two groups of four crystals.',q:'How many crystals are there? Type the answer in English.',a:'eight'},
+{t:'Shape Door',s:'A square has four equal sides.',q:'How many sides does a square have? Type the answer in English.',a:'four'},
+{t:'Master Key',s:'Professor Owl adds 9 and 6.',q:'Type the final key number in English.',a:'fifteen'}],
+explorer:[
+{t:'Library Problem',s:'There are 24 books. Nine are borrowed.',q:'How many books remain? Type the answer in English.',a:'fifteen'},
+{t:'Sequence Lock',s:'6, 12, 18, 24, ...',q:'Type the next number in English.',a:'thirty'},
+{t:'Fraction Chamber',s:'One half of 18 crystals are blue.',q:'How many blue crystals? Type the answer in English.',a:'nine'},
+{t:'Two-Step Reactor',s:'First multiply 7 by 5, then subtract 9.',q:'Type the result in English.',a:'twenty-six'},
+{t:'Explorer Vault',s:'A code is doubled and becomes 48.',q:'What was the original code? Type it in English.',a:'twenty-four'}],
+expert:[
+{t:'Algebra Gate',s:'x + 18 = 47',q:'Type x in English.',a:'twenty-nine'},
+{t:'Pattern Engine',s:'3, 6, 12, 24, 48, ...',q:'Type the next number in English.',a:'ninety-six'},
+{t:'Ratio Console',s:'Two tickets cost 8 coins. Five tickets cost...',q:'Type the total in English.',a:'twenty'},
+{t:'Logic Reactor',s:'A number is doubled, then increased by 5. The result is 31.',q:'Type the number in English.',a:'thirteen'},
+{t:'Professor Challenge',s:'(12 × 6) − 19',q:'Type the final answer in English.',a:'fifty-three'}]};
+let level='junior',i=0,lives=3,errors=0;
+const menu=document.getElementById('menu'),game=document.getElementById('game'),result=document.getElementById('result');
+const key=l=>'ultimate_math_'+l;
+function open(l){return l==='junior'||localStorage.getItem(key(L[L.indexOf(l)-1]))==='1'}
+function done(l){return localStorage.getItem(key(l))==='1'}
+function levels(){const g=document.getElementById('levels');g.innerHTML='';L.forEach(l=>{let c=document.createElement('div');c.className='level '+(done(l)?'complete':open(l)?'':'locked');c.innerHTML=`<h3>${N[l]}</h3><p>5 sequential rooms</p><button class="btn" ${open(l)?'':'disabled'}>${done(l)?'Replay':'Enter'}</button>`;c.querySelector('button').onclick=()=>start(l);g.appendChild(c)})}
+function start(l){level=l;i=0;lives=3;errors=0;menu.classList.add('hidden');result.classList.add('hidden');game.classList.remove('hidden');draw()}
+function map(){let m=document.getElementById('roomMap');m.innerHTML='';D[level].forEach((x,n)=>{let c=document.createElement('div');c.className='room '+(n<i?'complete':n===i?'':'locked');c.innerHTML=`<b>Room ${n+1}</b><br>${n<i?'OPEN':n===i?'ACTIVE':'LOCKED'}`;m.appendChild(c)})}
+function draw(){
+const d=D[level][i];
+document.getElementById('lvl').textContent=N[level];
+document.getElementById('room').textContent=i+1;
+document.getElementById('keys').textContent=i;
+document.getElementById('lives').textContent=lives;
+document.getElementById('bar').style.width=(i/5*100)+'%';
+document.getElementById('title').textContent=d.t;
+document.getElementById('story').textContent=d.s;
+document.getElementById('visual').innerHTML=d.kind==='apples'
+  ? renderApplePuzzle(d)
+  : d.img?`<img src="${d.img}" alt="Visual puzzle scene">`:'';
+map();
+document.getElementById('task').innerHTML=`<h2>${d.q}</h2>
+<input class="input" id="ans" autocomplete="off" placeholder="Type your answer in English">
+<button class="btn green" id="check">Unlock room</button>`;
+document.getElementById('check').onclick=check;
+const input=document.getElementById('ans');
+input.focus();
+input.addEventListener('keydown',e=>{if(e.key==='Enter')check()});
+}
+function check(){
+const input=document.getElementById('ans');
+const v=normalizeAnswer(input.value);
+const d=D[level][i];
+const expected=expectedAnswer(d);
+const numericExpected=d.kind==='apples'?String(d.total-d.left):'';
+const f=document.getElementById('feedback');
+
+if(v===expected || (numericExpected && v===numericExpected)){
+  f.textContent=v===numericExpected
+    ? `Correct: ${expected}. Remember the English word! You found a golden key.`
+    : 'Correct! You found a golden key.';
+  f.className='feedback correct';
+  document.getElementById('correctSound').play().catch(()=>{});
+  i++;
+  if(i===5)return finish();
+  setTimeout(draw,650);
+}else{
+  lives--;errors++;
+  f.textContent=`Wrong code. Count the apples again and type the answer in English.`;
+  f.className='feedback wrong';
+  document.getElementById('wrongSound').play().catch(()=>{});
+  document.getElementById('lives').textContent=lives;
+  input.select();
+  if(lives===0)fail();
+}
+}
+function finish(){game.classList.add('hidden');result.classList.remove('hidden');localStorage.setItem(key(level),'1');let s=errors===0?3:errors<3?2:1;document.getElementById('resTitle').textContent='Laboratory escaped!';document.getElementById('stars').textContent='★'.repeat(s)+'☆'.repeat(3-s);document.getElementById('resText').textContent='All five rooms are open. The next level is now available.';document.getElementById('victorySound').play().catch(()=>{})}
+function fail(){game.classList.add('hidden');result.classList.remove('hidden');document.getElementById('resTitle').textContent='The laboratory is still locked';document.getElementById('stars').textContent='☆☆☆';document.getElementById('resText').textContent='Restart this level and try another strategy.'}
+document.getElementById('back').onclick=()=>{result.classList.add('hidden');menu.classList.remove('hidden');levels()};levels();
+</script></body></html>

@@ -1,0 +1,8 @@
+FINAL FIXES
+
+- The How to play buttons are now clickable.
+- The JavaScript selector was corrected from .rules to .rules-button.
+- Every game has its own accurate instructions.
+- The rules window closes with X, backdrop click, or Escape.
+- Start mission opens the correct game.
+- Card image fixes are retained.
